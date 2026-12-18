@@ -120,6 +120,7 @@
 <body>
 <div id="app"></div>
 <nav class="bottom" id="nav"></nav>
+<script src="vendor/capacitor.js"></script>
 <script src="vendor/pdf-lib.min.js"></script>
 <script>
 'use strict';
@@ -690,15 +691,53 @@ async function makeForm() {
 // ════════════════════════════════════════════════════════════════════
 //  SAVE / SHARE / EMAIL
 // ════════════════════════════════════════════════════════════════════
+// Inside the Android APK (Capacitor) files go through native plugins; in a browser we use downloads/Web Share.
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const Cap = NATIVE ? Object.fromEntries(['Filesystem', 'Share', 'App', 'FileOpener', 'EmailComposer'].map(n => [n, window.capacitorExports.registerPlugin(n)])) : null;
 function pdfBlob(bytes) { return new Blob([bytes], { type: 'application/pdf' }); }
-function downloadDoc(d) {
-  const a = document.createElement('a'); a.href = URL.createObjectURL(pdfBlob(d.bytes)); a.download = d.filename;
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+const toU8 = x => x instanceof Uint8Array ? x : typeof x === 'string' ? new TextEncoder().encode(x) : new Uint8Array(x);
+async function nativeWrite(name, bytes, directory) {
+  const r = await Cap.Filesystem.writeFile({ path: (directory === 'CACHE' ? '' : 'CTMS/') + name, data: b64(toU8(bytes)), directory, recursive: true });
+  return r.uri;
 }
-function openDoc(d) { const u = URL.createObjectURL(pdfBlob(d.bytes)); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+// Save a file where the user can find it: phone's Documents/CTMS folder (APK) or Downloads (browser)
+async function saveFile(name, bytes, mime) {
+  if (NATIVE) {
+    try {
+      try { const p = await Cap.Filesystem.checkPermissions(); if (p.publicStorage !== 'granted') await Cap.Filesystem.requestPermissions(); } catch { }
+      await nativeWrite(name, bytes, 'DOCUMENTS'); toast('Saved to Documents/CTMS'); return;
+    } catch (e) {
+      console.warn('Documents write failed, using app folder', e);
+      try { await nativeWrite(name, bytes, 'EXTERNAL'); toast('Saved to Android/data/…/files/CTMS'); return; }
+      catch (e2) { alert('Could not save the file: ' + e2.message); return; }
+    }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type: mime })); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('Saved to Downloads');
+}
+function downloadDoc(d) { return saveFile(d.filename, d.bytes, 'application/pdf'); }
+async function openDoc(d) {
+  if (NATIVE) {
+    try { const uri = await nativeWrite(d.filename, d.bytes, 'CACHE'); await Cap.FileOpener.open({ filePath: uri, contentType: 'application/pdf' }); }
+    catch (e) { alert('No PDF viewer found on this phone. Install one (e.g. Google Drive PDF viewer) or use Email/share.'); }
+    return;
+  }
+  const u = URL.createObjectURL(pdfBlob(d.bytes)); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000);
+}
 async function emailDoc(d, subject, body) {
-  const file = new File([d.bytes], d.filename, { type: 'application/pdf' });
   const to = S.settings.emailTo || '';
+  if (NATIVE) {
+    const toList = to.split(/[;,\s]+/).filter(Boolean);
+    try {
+      await Cap.EmailComposer.open({ to: toList, subject, body, attachments: [{ type: 'base64', path: b64(toU8(d.bytes)), name: d.filename }] });
+    } catch (e) {   // no email composer available – fall back to the share sheet
+      try { const uri = await nativeWrite(d.filename, d.bytes, 'CACHE'); await Cap.Share.share({ title: subject, text: body, files: [uri], dialogTitle: 'Send ' + d.filename }); }
+      catch (e2) { if (!/cancel/i.test(e2.message || '')) alert('Could not share: ' + (e2.message || e2)); }
+    }
+    return;
+  }
+  const file = new File([d.bytes], d.filename, { type: 'application/pdf' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file], title: subject, text: body + (to ? `\n\nSend to: ${to}` : '') }); return; }
     catch (e) { if (e.name === 'AbortError') return; }
@@ -714,7 +753,7 @@ function showResult(d, subject, body) {
     <div style="font-weight:600;margin-bottom:4px">${esc(d.filename)}</div>
     <div class="hint" style="margin-bottom:14px">A copy is kept in the app under <b>Saved</b>.</div>
     <button class="btn btn-ghost btn-block" style="margin-bottom:10px" onclick="openDoc(S._result.d)">👁 View</button>
-    <button class="btn btn-ghost btn-block" style="margin-bottom:10px" onclick="downloadDoc(S._result.d);toast('Saved to Downloads')">💾 Save copy to phone</button>
+    <button class="btn btn-ghost btn-block" style="margin-bottom:10px" onclick="downloadDoc(S._result.d)">💾 Save copy to phone</button>
     <button class="btn btn-primary btn-block" style="margin-bottom:10px" onclick="emailDoc(S._result.d,S._result.subject,S._result.body)">✉️ Email / share</button>
     <button class="btn btn-ghost btn-block" onclick="this.closest('.overlay').remove()">Done</button>
     ${S.settings.emailTo ? `<div class="hint">Default recipient: ${esc(S.settings.emailTo)}</div>` : ''}
@@ -871,7 +910,7 @@ async function viewDocs() {
 async function docAct(id, act) {
   const d = S.docs.find(x => x.id === id); if (!d) return;
   if (act === 'open') openDoc(d);
-  if (act === 'dl') { downloadDoc(d); toast('Saved to Downloads'); }
+  if (act === 'dl') downloadDoc(d);
   if (act === 'mail') emailDoc(d, `${d.type} – ${d.title}`, `Please find attached: ${d.filename}`);
   if (act === 'del' && confirm('Delete this saved document?')) { await idb.del('docs', id); viewDocs(); }
 }
@@ -1056,15 +1095,15 @@ function exportCSV() {
     ['Cable burden', j => burdenText(j)], ['Engineer', j => j.engineer], ['Signed', j => j.signature ? 'Yes' : 'No'], ['Notes', j => j.notes]];
   const q = v => `"${String(v ?? '').replace(/"/g, '""').replace(/\n/g, ', ')}"`;
   const csv = [cols.map(c => q(c[0])).join(','), ...S.jobs.map(j => cols.map(c => q(c[1](j))).join(','))].join('\r\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' })); a.download = `CTMS_jobs_${todayISO()}.csv`; a.click();
+  saveFile(`CTMS_jobs_${todayISO()}.csv`, '\ufeff' + csv, 'text/csv');
 }
 const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
 const unb64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 async function exportBackup() {
   busy(true, 'Preparing backup…');
   const data = { app: 'ctms-field', v: 1, settings: S.settings, jobs: await idb.all('jobs'), files: S.files.map(f => ({ ...f, bytes: b64(new Uint8Array(f.bytes)) })) };
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })); a.download = `CTMS_backup_${todayISO()}.json`; a.click();
   busy(false);
+  await saveFile(`CTMS_backup_${todayISO()}.json`, JSON.stringify(data), 'application/json');
 }
 async function importBackup(input) {
   const file = input.files[0]; input.value = ''; if (!file) return;
@@ -1090,7 +1129,14 @@ async function importBackup(input) {
   S.files = await idb.all('files');
   if (navigator.storage?.persist) navigator.storage.persist();
   render();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+  if (!NATIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+  if (NATIVE && Cap.App) Cap.App.addListener('backButton', () => {
+    const ov = document.querySelector('.overlay'); if (ov && !ov.querySelector('.spinner')) return ov.remove();
+    if (S.view === 'job') return go('jobs');
+    if (S.view === 'form') return go('settings');
+    if (S.view !== 'jobs') return go('jobs');
+    Cap.App.exitApp();
+  });
 })();
 window.addEventListener('pagehide', () => { if (S.job && S.view === 'job') idb.put('jobs', S.job); if (S.rams) idb.put('kv', S.rams); });
 </script>

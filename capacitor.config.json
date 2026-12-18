@@ -1,0 +1,6 @@
+{
+  "appId": "uk.co.threejsystems.ctms",
+  "appName": "CTMS Field",
+  "webDir": "ctms",
+  "android": { "allowMixedContent": false }
+}

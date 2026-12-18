@@ -1,6 +1,6 @@
 // CTMS Field – offline cache. Bump VERSION whenever app files change.
-const VERSION = 'ctms-field-v1';
-const ASSETS = ['./', 'index.html', 'manifest.json', 'vendor/pdf-lib.min.js', 'icons/icon-192.png', 'icons/icon-512.png'];
+const VERSION = 'ctms-field-v2';
+const ASSETS = ['./', 'index.html', 'manifest.json', 'vendor/pdf-lib.min.js', 'vendor/capacitor.js', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
