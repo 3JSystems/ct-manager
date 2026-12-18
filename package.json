@@ -4,7 +4,8 @@
   "private": true,
   "description": "CTMS Field Android app (Capacitor wrapper around ctms/)",
   "scripts": {
-    "sync": "cap sync android"
+    "sync": "cap sync android",
+    "postinstall": "node scripts/patch-plugins.js"
   },
   "dependencies": {
     "@capacitor-community/file-opener": "^8.0.1",
