@@ -11,7 +11,23 @@ Streamlined Android app (installable web app, works offline) for:
    the RAMS needed, sign. Output is one PDF with a signed cover page and the site address stamped
    on every page. Saved in the app, saved to the phone, and emailed through the share sheet.
 
-## Install on Android
+## Android APK
+Every push that changes the app builds an APK in GitHub Actions (`.github/workflows/android.yml`)
+and publishes it to the **CTMS Field APK** release:
+`https://github.com/3JSystems/ct-manager/releases/tag/apk-latest`
+
+On the phone: open that link, download `CTMS-Field.apk`, tap it, allow "install unknown apps"
+for the browser when asked. Newer builds install over the top and keep your data **as long as
+they are signed with the same key**: set the `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`
+and `ANDROID_KEY_ALIAS` repository secrets. Without them CI makes a debug-signed APK.
+
+In the APK: "Save copy" writes to `Documents/CTMS`, "Email" opens your mail app with the PDF
+attached and the default recipient filled in, the Android back button works through screens.
+
+The Android project is in `android/` (Capacitor). `npm ci && npx cap sync android` copies `ctms/`
+into it; Capacitor's CLI needs Node 24+.
+
+## Install as a web app instead
 Host this folder over HTTPS (e.g. GitHub Pages → `https://<user>.github.io/ct-manager/ctms/`),
 open it in Chrome, then menu → **Install app / Add to Home screen**.
 
