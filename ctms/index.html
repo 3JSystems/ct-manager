@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0a0e1a" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="description" content="CTMS job records for IDNO forms, and site-specific RAMS" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="icons/icon-192.png" />
+<title>CTMS Field</title>
+<style>
+  :root {
+    --bg:#0a0e1a; --surface:#111827; --card:#1a2035; --border:#2a3555; --border2:#3a4a6a;
+    --accent:#00d4ff; --accent-dim:rgba(0,212,255,.12);
+    --green:#00e676; --green-dim:rgba(0,230,118,.12);
+    --red:#ff5252; --red-dim:rgba(255,82,82,.12);
+    --amber:#ffb300; --amber-dim:rgba(255,179,0,.12);
+    --text:#e2eeff; --text2:#9aabcc; --text3:#62708f;
+    --mono:ui-monospace,'Roboto Mono',Menlo,monospace;
+    --sans:system-ui,-apple-system,'Roboto','Segoe UI',sans-serif;
+    --r:12px;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html,body { background:var(--bg); color:var(--text); font-family:var(--sans); font-size:16px; }
+  body { padding-bottom:calc(76px + env(safe-area-inset-bottom)); }
+  #app { max-width:680px; margin:0 auto; padding:0 14px; padding-top:env(safe-area-inset-top); }
+  button,input,select,textarea { font:inherit; color:inherit; }
+
+  header.top { position:sticky; top:0; z-index:20; background:var(--bg); display:flex; align-items:center; gap:10px; padding:14px 0 10px; border-bottom:1px solid var(--border); margin-bottom:14px; }
+  header.top h1 { font-family:var(--mono); font-size:20px; color:var(--accent); letter-spacing:-.02em; }
+  header.top .sub { font-size:11px; color:var(--text3); text-transform:uppercase; letter-spacing:.06em; }
+  .grow { flex:1; min-width:0; }
+  .back { background:none; border:none; color:var(--accent); font-size:26px; padding:0 6px; cursor:pointer; line-height:1; }
+
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; border:none; border-radius:var(--r); font-weight:600; cursor:pointer; min-height:46px; padding:0 18px; font-size:15px; user-select:none; }
+  .btn:active { transform:scale(.97); }
+  .btn-primary { background:var(--accent); color:#06101e; }
+  .btn-green { background:var(--green); color:#06101e; }
+  .btn-ghost { background:var(--card); color:var(--text2); border:1px solid var(--border); }
+  .btn-danger { background:var(--red-dim); color:var(--red); border:1px solid rgba(255,82,82,.35); }
+  .btn-sm { min-height:36px; padding:0 12px; font-size:13px; }
+  .btn-block { width:100%; }
+  .btn:disabled { opacity:.45; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .row > .btn { flex:1; }
+
+  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; margin-bottom:14px; overflow:hidden; }
+  .card-h { background:var(--surface); padding:11px 16px; font-family:var(--mono); font-size:11px; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:.1em; display:flex; justify-content:space-between; align-items:center; }
+  .card-b { padding:14px 16px; }
+
+  .f { margin-bottom:14px; }
+  .f:last-child { margin-bottom:0; }
+  .f > label { display:block; font-size:11px; font-weight:700; color:var(--text3); text-transform:uppercase; letter-spacing:.07em; margin-bottom:6px; font-family:var(--mono); }
+  .f > label .req { color:var(--amber); }
+  .f input, .f select, .f textarea { width:100%; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px; min-height:48px; font-size:16px; }
+  .f select { appearance:auto; }
+  .f textarea { resize:vertical; min-height:72px; }
+  .f input:focus, .f select:focus, .f textarea:focus { outline:none; border-color:var(--accent); }
+  .f .other { margin-top:8px; }
+  .hint { font-size:12px; color:var(--text3); margin-top:6px; line-height:1.4; }
+  .g2 { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; }
+  .g3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:0 10px; }
+
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { border:1px solid var(--border2); background:var(--surface); color:var(--text2); border-radius:999px; padding:9px 14px; font-size:14px; font-family:var(--mono); cursor:pointer; min-height:40px; }
+  .chip.on { background:var(--accent-dim); border-color:var(--accent); color:var(--accent); font-weight:700; }
+
+  .seg { display:flex; border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  .seg button { flex:1; background:var(--surface); border:none; padding:12px 6px; min-height:46px; color:var(--text2); font-weight:600; cursor:pointer; }
+  .seg button.on { background:var(--accent); color:#06101e; }
+
+  .out { background:var(--surface); border:1px dashed var(--border2); border-radius:10px; padding:12px; font-family:var(--mono); font-size:15px; }
+  .out b { color:var(--accent); font-size:18px; }
+  .ok { color:var(--green); } .warn { color:var(--amber); } .bad { color:var(--red); }
+
+  .list-item { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px 16px; margin-bottom:10px; cursor:pointer; }
+  .list-item:active { border-color:var(--accent); }
+  .li-title { font-weight:600; font-size:15px; margin-bottom:4px; }
+  .li-meta { font-size:12px; color:var(--text3); font-family:var(--mono); display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .badge { font-size:10px; font-weight:700; padding:3px 8px; border-radius:6px; text-transform:uppercase; letter-spacing:.06em; font-family:var(--mono); }
+  .b-green { background:var(--green-dim); color:var(--green); }
+  .b-amber { background:var(--amber-dim); color:var(--amber); }
+  .b-blue { background:var(--accent-dim); color:var(--accent); }
+  .empty { text-align:center; color:var(--text3); padding:40px 10px; line-height:1.6; }
+
+  .sig-wrap { background:#fff; border-radius:10px; position:relative; touch-action:none; }
+  .sig-wrap canvas { display:block; width:100%; height:170px; touch-action:none; border-radius:10px; }
+  .sig-wrap .sig-line { position:absolute; left:16px; right:16px; bottom:34px; border-bottom:1px solid #ccd; pointer-events:none; }
+  .sig-wrap .sig-x { position:absolute; left:14px; bottom:38px; color:#99a; font-size:18px; pointer-events:none; }
+
+  .tick { display:flex; align-items:flex-start; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); cursor:pointer; }
+  .tick:last-child { border-bottom:none; }
+  .tick input { width:24px; height:24px; flex:none; accent-color:var(--accent); margin-top:1px; }
+  .tick .t-name { font-weight:600; font-size:15px; }
+  .tick .t-meta { font-size:12px; color:var(--text3); }
+
+  .map-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:center; padding:8px 0; border-bottom:1px solid var(--border); }
+  .map-row .fn { font-family:var(--mono); font-size:12px; word-break:break-all; }
+  .map-row .fn small { display:block; color:var(--text3); }
+  .map-row select { width:100%; background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:8px; font-size:14px; min-height:40px; }
+
+  .progress { height:6px; background:var(--surface); border-radius:6px; overflow:hidden; margin-top:6px; }
+  .progress > div { height:100%; background:var(--green); }
+
+  .sticky-actions { position:sticky; bottom:calc(72px + env(safe-area-inset-bottom)); background:linear-gradient(transparent, var(--bg) 30%); padding:18px 0 6px; display:flex; gap:10px; z-index:10; }
+  .sticky-actions .btn { flex:1; }
+
+  nav.bottom { position:fixed; left:0; right:0; bottom:0; z-index:30; background:var(--surface); border-top:1px solid var(--border); display:flex; padding-bottom:env(safe-area-inset-bottom); }
+  nav.bottom button { flex:1; background:none; border:none; color:var(--text3); padding:9px 0 10px; font-size:11px; font-weight:600; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:3px; min-height:62px; }
+  nav.bottom button .ic { font-size:22px; line-height:1; }
+  nav.bottom button.on { color:var(--accent); }
+
+  .toast { position:fixed; left:50%; bottom:calc(90px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--card); border:1px solid var(--accent); color:var(--text); padding:12px 18px; border-radius:12px; z-index:99; font-size:14px; max-width:90vw; box-shadow:0 8px 30px rgba(0,0,0,.5); }
+  .overlay { position:fixed; inset:0; background:rgba(5,8,16,.75); z-index:90; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:14px; color:var(--text2); }
+  .spinner { width:38px; height:38px; border:3px solid var(--border2); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav class="bottom" id="nav"></nav>
+<script src="vendor/pdf-lib.min.js"></script>
+<script>
+'use strict';
+// ════════════════════════════════════════════════════════════════════
+//  STORAGE (IndexedDB — works offline, holds PDFs)
+// ════════════════════════════════════════════════════════════════════
+const idb = {
+  db: null,
+  open() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('ctms-field', 1);
+      r.onupgradeneeded = () => {
+        const db = r.result;
+        ['jobs', 'files', 'docs', 'kv'].forEach(s => { if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: 'id' }); });
+      };
+      r.onsuccess = () => { this.db = r.result; res(); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  tx(store, mode, fn) {
+    return new Promise((res, rej) => {
+      const t = this.db.transaction(store, mode);
+      const req = fn(t.objectStore(store));
+      t.oncomplete = () => res(req && req.result);
+      t.onerror = () => rej(t.error);
+    });
+  },
+  all(s) { return this.tx(s, 'readonly', st => st.getAll()); },
+  get(s, id) { return this.tx(s, 'readonly', st => st.get(id)); },
+  put(s, o) { return this.tx(s, 'readwrite', st => st.put(o)); },
+  del(s, id) { return this.tx(s, 'readwrite', st => st.delete(id)); },
+};
+
+// ════════════════════════════════════════════════════════════════════
+//  DEFAULTS
+// ════════════════════════════════════════════════════════════════════
+const DEFAULT_LISTS = {
+  cop: ['CoP2', 'CoP3', 'CoP5'],
+  manufacturer: ['ABB', 'Schneider Electric', 'Siemens', 'Eaton', 'Hager', 'Hobut', 'Crompton (TE)', 'Carlo Gavazzi', 'Socomec', 'Lucy Electric'],
+  va: ['1', '2.5', '3.75', '5', '7.5', '10', '15', '30'],
+  ctClass: ['0.2S', '0.2', '0.5S', '0.5', '1'],
+  ratios: ['100/5', '150/5', '200/5', '250/5', '300/5', '400/5', '500/5', '600/5', '750/5', '800/5', '1000/5', '1200/5', '1250/5', '1500/5', '1600/5', '2000/5', '2500/5', '3000/5', '4000/5'],
+  fuseLV: ['63A', '100A', '125A', '160A', '200A', '250A', '315A', '355A', '400A', '500A', '630A', '800A', '1000A', '1250A', '1600A', '2000A', '2500A', '3150A'],
+  fuseMetering: ['2A', '4A', '6A', '10A', '16A', '20A', '32A'],
+  csa: ['1.5', '2.5', '4', '6'],
+};
+const LIST_LABELS = {
+  cop: 'Code of Practice', manufacturer: 'CT manufacturers', va: 'VA ratings', ctClass: 'Accuracy classes',
+  ratios: 'CT ratios', fuseLV: 'Fuse ratings – LV panel', fuseMetering: 'Fuse ratings – at metering', csa: 'Cable sizes (mm²)',
+};
+const DEFAULT_SETTINGS = {
+  id: 'settings',
+  engineer: '', company: '', emailTo: '',
+  resistivity: 0.0178, defaultSecondary: '5', defaultCSA: '2.5',
+  stampPos: 'top', flattenForms: false,
+  ramsTitle: 'Site Specific Risk Assessment & Method Statement',
+  ramsDeclaration: 'I confirm that I have reviewed the risk assessments and method statements listed above, that they are suitable and sufficient for the works at the site stated, and that all operatives will be briefed on their content before work begins.',
+  lists: JSON.parse(JSON.stringify(DEFAULT_LISTS)),
+};
+
+// Data keys a form field can be mapped to
+const DATA_KEYS = [
+  ['', '— leave blank —'],
+  ['siteAddress', 'Site address (with postcode)'],
+  ['siteAddressOnly', 'Site address (without postcode)'],
+  ['postcode', 'Postcode'],
+  ['ref', 'Job reference'],
+  ['switchgearSerial', 'Switchgear serial number'],
+  ['cop', 'Code of Practice'],
+  ['cop=CoP2', 'Tick if CoP2'], ['cop=CoP3', 'Tick if CoP3'], ['cop=CoP5', 'Tick if CoP5'],
+  ['ctManufacturer', 'CT manufacturer'],
+  ['va', 'CT VA rating'],
+  ['ctClass', 'CT accuracy class'],
+  ['ratiosAvailable', 'CT ratio(s) available'],
+  ['ratioInstalled', 'CT ratio installed'],
+  ['fuseLV', 'Fuse rating – LV panel'],
+  ['fuseMetering', 'Fuse rating – at metering'],
+  ['measuredRatio', 'Measured CT ratio (all phases)'],
+  ['measuredL1', 'Measured ratio L1'], ['measuredL2', 'Measured ratio L2'], ['measuredL3', 'Measured ratio L3'],
+  ['cableBurden', 'Cable burden (VA)'],
+  ['burdenLt05', 'Tick if burden < 0.5 VA'],
+  ['cableLength', 'Cable length (m)'],
+  ['date', 'Date'],
+  ['engineer', 'Engineer name'],
+  ['company', 'Company'],
+  ['notes', 'Notes'],
+  ['signature', 'Signature (image)'],
+];
+
+// ════════════════════════════════════════════════════════════════════
+//  STATE + HELPERS
+// ════════════════════════════════════════════════════════════════════
+const S = { view: 'jobs', job: null, settings: null, rams: null, files: [], docs: [], jobs: [], editForm: null };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const todayISO = () => new Date().toISOString().slice(0, 10);
+const fmtDate = d => { if (!d) return ''; const [y, m, dd] = d.split('-'); return dd ? `${dd}/${m}/${y}` : d; };
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const $ = id => document.getElementById(id);
+const L = k => S.settings.lists[k] || [];
+
+function toast(msg, ms = 2600) {
+  document.querySelector('.toast')?.remove();
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), ms);
+}
+function busy(on, msg = 'Working…') {
+  document.querySelector('.overlay')?.remove();
+  if (on) { const o = document.createElement('div'); o.className = 'overlay'; o.innerHTML = `<div class="spinner"></div><div>${esc(msg)}</div>`; document.body.appendChild(o); }
+}
+
+function blankJob() {
+  return {
+    id: uid(), createdAt: new Date().toISOString(), ref: '',
+    siteAddress: '', postcode: '', switchgearSerial: '', cop: '',
+    ctManufacturer: '', va: '', ctClass: '', ratiosAvailable: [], ratioInstalled: '',
+    fuseLV: '', fuseMetering: '', measuredL1: '', measuredL2: '', measuredL3: '',
+    burdenMode: 'calc', cableLength: '', cableCSA: S.settings.defaultCSA, secondaryA: S.settings.defaultSecondary,
+    date: todayISO(), engineer: S.settings.engineer, signature: '', notes: '', formId: '', generated: [],
+  };
+}
+
+// ── Electrical calcs ──
+function ratioValue(s) {
+  const m = String(s || '').match(/([\d.]+)\s*[\/:]\s*([\d.]+)/);
+  if (m) { const a = +m[1], b = +m[2]; return b ? a / b : NaN; }
+  const n = parseFloat(s); return isNaN(n) ? NaN : n;
+}
+function ratioPrimary(s) { return parseFloat(String(s).split('/')[0]) || 0; }
+function burdenVA(job) {
+  const Lm = parseFloat(job.cableLength), A = parseFloat(job.cableCSA), I = parseFloat(job.secondaryA) || 5;
+  const rho = parseFloat(S.settings.resistivity) || 0.0178;
+  if (!(Lm > 0) || !(A > 0)) return NaN;
+  return I * I * (2 * Lm * rho / A);        // VA = I² × R(loop)
+}
+function burdenText(job) {
+  if (job.burdenMode === 'lt05') return '< 0.5 VA';
+  const v = burdenVA(job); return isNaN(v) ? '' : v.toFixed(2) + ' VA';
+}
+function ratioErr(job, ph) {
+  const nominal = ratioValue(job.ratioInstalled), meas = ratioValue(job['measured' + ph]);
+  if (!(nominal > 0) || isNaN(meas)) return null;
+  return (meas - nominal) / nominal * 100;
+}
+function measuredText(job) {
+  return ['L1', 'L2', 'L3'].filter(p => job['measured' + p]).map(p => `${p}: ${job['measured' + p]}`).join('   ');
+}
+const REQUIRED = [
+  ['siteAddress', 'Site address'], ['switchgearSerial', 'Switchgear serial'], ['cop', 'CoP'],
+  ['ctManufacturer', 'CT manufacturer'], ['va', 'VA'], ['ctClass', 'Class'], ['ratiosAvailable', 'Ratios available'],
+  ['ratioInstalled', 'Ratio installed'], ['fuseLV', 'Fuse LV panel'], ['fuseMetering', 'Fuse at metering'],
+  ['measuredL1', 'Measured ratio'], ['burden', 'Cable burden'], ['date', 'Date'], ['signature', 'Signature'],
+];
+function missing(job) {
+  return REQUIRED.filter(([k]) => {
+    if (k === 'ratiosAvailable') return !job.ratiosAvailable?.length;
+    if (k === 'burden') return !burdenText(job);
+    if (k === 'measuredL1') return !(job.measuredL1 || job.measuredL2 || job.measuredL3);
+    return !job[k];
+  }).map(([, l]) => l);
+}
+function fullAddress(o) { return [o.siteAddress, o.postcode].filter(Boolean).join(', ').replace(/\s*\n\s*/g, ', '); }
+
+// value for a mapped form field
+function valueFor(job, key) {
+  if (!key) return '';
+  if (key.startsWith('cop=')) return job.cop === key.slice(4);
+  switch (key) {
+    case 'siteAddress': return fullAddress(job);
+    case 'siteAddressOnly': return (job.siteAddress || '').replace(/\s*\n\s*/g, ', ');
+    case 'ratiosAvailable': return (job.ratiosAvailable || []).join(', ');
+    case 'measuredRatio': return measuredText(job);
+    case 'cableBurden': return burdenText(job);
+    case 'burdenLt05': return job.burdenMode === 'lt05' || burdenVA(job) < 0.5;
+    case 'cableLength': return job.burdenMode === 'lt05' ? '' : (job.cableLength ? job.cableLength + ' m' : '');
+    case 'date': return fmtDate(job.date);
+    case 'company': return S.settings.company;
+    default: return job[key] ?? '';
+  }
+}
+
+// Standard PDF fonts only cover WinAnsi — strip anything else so pdf-lib never throws
+function pdfSafe(s) {
+  return String(s ?? '').replace(/[≤]/g, '<=').replace(/[≥]/g, '>=').replace(/²/g, '2')
+    .replace(/[^\n\x20-\x7E\xA0-\xFF\u2018\u2019\u201C\u201D\u2013\u2014\u2022\u20AC]/g, '');
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  NAV / RENDER
+// ════════════════════════════════════════════════════════════════════
+function go(view) { S.view = view; render(); window.scrollTo(0, 0); }
+function renderNav() {
+  const tabs = [['jobs', '📋', 'Jobs'], ['rams', '🦺', 'RAMS'], ['docs', '📁', 'Saved'], ['settings', '⚙️', 'Settings']];
+  const active = S.view === 'job' ? 'jobs' : S.view === 'form' ? 'settings' : S.view;
+  $('nav').innerHTML = tabs.map(([v, i, l]) => `<button class="${active === v ? 'on' : ''}" onclick="go('${v}')"><span class="ic">${i}</span>${l}</button>`).join('');
+}
+function render() {
+  renderNav();
+  ({ jobs: viewJobs, job: viewJob, rams: viewRams, docs: viewDocs, settings: viewSettings, form: viewFormMap })[S.view]();
+}
+
+// ── Jobs list ──
+async function viewJobs() {
+  S.jobs = (await idb.all('jobs')).sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
+  $('app').innerHTML = `
+    <header class="top"><div class="grow"><h1>CTMS Jobs</h1><div class="sub">Records for IDNO forms</div></div>
+      <button class="btn btn-primary" onclick="newJob()">＋ New job</button></header>
+    ${S.jobs.length ? S.jobs.map(j => {
+      const miss = missing(j);
+      return `<div class="list-item" onclick="openJob('${j.id}')">
+        <div class="li-title">${esc(fullAddress(j) || 'No address yet')}</div>
+        <div class="li-meta"><span>${fmtDate(j.date)}</span>${j.cop ? `<span>${esc(j.cop)}</span>` : ''}${j.ratioInstalled ? `<span>${esc(j.ratioInstalled)}</span>` : ''}
+          ${miss.length ? `<span class="badge b-amber">${miss.length} to do</span>` : `<span class="badge b-green">Complete</span>`}
+          ${j.generated?.length ? `<span class="badge b-blue">Form done</span>` : ''}</div></div>`;
+    }).join('') : `<div class="empty">No jobs yet.<br>Tap <b>＋ New job</b> when a CTMS job is done.</div>`}
+    ${S.jobs.length ? `<div class="row" style="margin-top:8px"><button class="btn btn-ghost btn-sm" onclick="exportCSV()">Export all jobs to CSV</button></div>` : ''}`;
+}
+async function newJob() { S.job = blankJob(); await idb.put('jobs', S.job); go('job'); }
+async function openJob(id) { S.job = await idb.get('jobs', id); go('job'); }
+
+// ── Job form ──
+let saveTimer = null;
+function saveJobSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(() => idb.put('jobs', S.job), 400); }
+function setJ(k, v) { S.job[k] = v; saveJobSoon(); refreshDerived(); }
+
+function dd(k, label, listKey, opts = {}) {
+  const list = L(listKey), v = S.job[k] || '';
+  const isOther = v && !list.includes(v);
+  return `<div class="f"><label>${label}${opts.req === false ? '' : ' <span class="req">*</span>'}</label>
+    <select id="sel-${k}" onchange="ddChange('${k}',this.value)">
+      <option value="">Select…</option>
+      ${list.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}
+      ${opts.noOther ? '' : `<option value="__other" ${isOther ? 'selected' : ''}>Other (type in)…</option>`}
+    </select>
+    <input class="other" id="oth-${k}" style="display:${isOther ? 'block' : 'none'}" value="${isOther ? esc(v) : ''}" placeholder="Type value" oninput="setJ('${k}',this.value)">
+  </div>`;
+}
+function ddChange(k, v) {
+  const o = $('oth-' + k);
+  if (v === '__other') { o.style.display = 'block'; o.focus(); setJ(k, o.value); }
+  else { if (o) o.style.display = 'none'; setJ(k, v); }
+}
+function txt(k, label, o = {}) {
+  return `<div class="f"><label>${label}${o.req ? ' <span class="req">*</span>' : ''}</label>
+    <input id="in-${k}" type="${o.type || 'text'}" ${o.mode ? `inputmode="${o.mode}"` : ''} value="${esc(S.job[k])}" placeholder="${esc(o.ph || '')}" oninput="setJ('${k}',this.value)"></div>`;
+}
+
+function viewJob() {
+  const j = S.job;
+  const forms = S.files.filter(f => f.kind === 'form');
+  $('app').innerHTML = `
+    <header class="top"><button class="back" onclick="go('jobs')">‹</button>
+      <div class="grow"><h1>CTMS Job</h1><div class="sub" id="miss-sub"></div><div class="progress"><div id="prog"></div></div></div>
+      <button class="btn btn-ghost btn-sm" onclick="dupJob()">Copy</button></header>
+
+    <div class="card"><div class="card-h">Site</div><div class="card-b">
+      <div class="f"><label>Site address <span class="req">*</span></label>
+        <textarea id="in-siteAddress" rows="3" oninput="setJ('siteAddress',this.value)" placeholder="Building, street, town">${esc(j.siteAddress)}</textarea></div>
+      <div class="g2">${txt('postcode', 'Postcode', { ph: 'AB1 2CD' })}${txt('ref', 'Job ref', { ph: 'Optional' })}</div>
+      ${txt('switchgearSerial', 'Switchgear serial number', { req: true })}
+      <div class="f"><label>Code of Practice <span class="req">*</span></label>
+        <div class="seg" id="seg-cop">${L('cop').map(c => `<button class="${j.cop === c ? 'on' : ''}" onclick="pickCop('${esc(c)}')">${esc(c)}</button>`).join('')}</div></div>
+    </div></div>
+
+    <div class="card"><div class="card-h">CTs</div><div class="card-b">
+      ${dd('ctManufacturer', 'CT manufacturer', 'manufacturer')}
+      <div class="g2">${dd('va', 'VA', 'va')}${dd('ctClass', 'Class', 'ctClass')}</div>
+      <div class="f"><label>CT ratio(s) available <span class="req">*</span></label>
+        <div class="chips" id="ratio-chips"></div>
+        <div class="row" style="margin-top:8px"><input id="ratio-custom" placeholder="Add other e.g. 350/5" style="flex:1;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px;min-height:44px">
+          <button class="btn btn-ghost btn-sm" style="flex:none" onclick="addCustomRatio()">Add</button></div>
+        <div class="hint">Tap every ratio on the CT rating plate (multi-ratio CTs).</div></div>
+      <div class="f"><label>CT ratio chosen / installed <span class="req">*</span></label>
+        <select id="sel-ratioInstalled" onchange="setJ('ratioInstalled',this.value)"></select></div>
+    </div></div>
+
+    <div class="card"><div class="card-h">Fuses</div><div class="card-b"><div class="g2">
+      ${dd('fuseLV', 'LV panel', 'fuseLV')}${dd('fuseMetering', 'At metering', 'fuseMetering')}
+    </div></div></div>
+
+    <div class="card"><div class="card-h">Measurements</div><div class="card-b">
+      <div class="f"><label>Actual measured CT ratio <span class="req">*</span></label>
+        <div class="g3">${['L1', 'L2', 'L3'].map(p => `<div><input id="in-measured${p}" inputmode="decimal" value="${esc(j['measured' + p])}" placeholder="${p}" oninput="setJ('measured${p}',this.value)" style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;min-height:48px">
+          <div class="hint" id="err-${p}"></div></div>`).join('')}</div>
+        <div class="hint">Enter as <b>399.2/5</b> or as a number (<b>79.84</b>). Fill one phase or all three.</div></div>
+
+      <div class="f"><label>Calculated cable burden <span class="req">*</span></label>
+        <div class="seg"><button id="bm-calc" onclick="setBurdenMode('calc')">From cable length</button><button id="bm-lt05" onclick="setBurdenMode('lt05')">&lt; 0.5 VA</button></div></div>
+      <div id="burden-calc">
+        <div class="g3">
+          <div class="f"><label>Length (m, one way)</label><input inputmode="decimal" value="${esc(j.cableLength)}" oninput="setJ('cableLength',this.value)"></div>
+          <div class="f"><label>Cable mm²</label><select onchange="setJ('cableCSA',this.value)">${L('csa').map(c => `<option ${String(c) === String(j.cableCSA) ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+          <div class="f"><label>CT secondary</label><select onchange="setJ('secondaryA',this.value)">${['5', '1'].map(c => `<option value="${c}" ${c === String(j.secondaryA) ? 'selected' : ''}>${c} A</option>`).join('')}</select></div>
+        </div>
+      </div>
+      <div class="out" id="burden-out"></div>
+    </div></div>
+
+    <div class="card"><div class="card-h">Sign off</div><div class="card-b">
+      <div class="g2">${txt('date', 'Date', { type: 'date', req: true })}${txt('engineer', 'Engineer', { ph: 'Name' })}</div>
+      <div class="f"><label>Notes</label><textarea rows="2" oninput="setJ('notes',this.value)">${esc(j.notes)}</textarea></div>
+      <div class="f"><label>Digital signature <span class="req">*</span></label>
+        <div class="sig-wrap"><div class="sig-x">✕</div><div class="sig-line"></div><canvas id="sig-job"></canvas></div>
+        <div class="row" style="margin-top:8px"><button class="btn btn-ghost btn-sm" style="flex:none" onclick="clearSig('job')">Clear signature</button>
+          <span class="hint" style="margin:0">Sign with your finger</span></div></div>
+    </div></div>
+
+    <div class="card"><div class="card-h">IDNO form</div><div class="card-b">
+      <div class="f"><label>Form to fill</label>
+        <select onchange="setJ('formId',this.value)">
+          <option value="">Built-in CT record (PDF)</option>
+          ${forms.map(f => `<option value="${f.id}" ${j.formId === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
+        </select>
+        <div class="hint">${forms.length ? 'Your uploaded IDNO forms are listed here.' : 'Upload your IDNO’s fillable PDF form in Settings and it will appear here.'}</div></div>
+    </div></div>
+
+    <div class="sticky-actions">
+      <button class="btn btn-ghost" onclick="deleteJob()">Delete</button>
+      <button class="btn btn-green" style="flex:2" onclick="makeForm()">Create IDNO form</button>
+    </div>`;
+  renderRatioChips();
+  mountSig('job', j.signature, d => { S.job.signature = d; saveJobSoon(); refreshDerived(); });
+  refreshDerived();
+}
+
+function pickCop(c) { setJ('cop', c); document.querySelectorAll('#seg-cop button').forEach(b => b.classList.toggle('on', b.textContent === c)); }
+function setBurdenMode(m) { setJ('burdenMode', m); }
+function renderRatioChips() {
+  const j = S.job;
+  const all = [...new Set([...L('ratios'), ...j.ratiosAvailable])].sort((a, b) => ratioPrimary(a) - ratioPrimary(b));
+  $('ratio-chips').innerHTML = all.map(r => `<button class="chip ${j.ratiosAvailable.includes(r) ? 'on' : ''}" onclick="toggleRatio('${esc(r)}')">${esc(r)}</button>`).join('');
+  const opts = j.ratiosAvailable.length ? j.ratiosAvailable : all;
+  $('sel-ratioInstalled').innerHTML = `<option value="">Select…</option>` + opts.map(r => `<option ${r === j.ratioInstalled ? 'selected' : ''}>${esc(r)}</option>`).join('');
+}
+function toggleRatio(r) {
+  const a = S.job.ratiosAvailable;
+  S.job.ratiosAvailable = a.includes(r) ? a.filter(x => x !== r) : [...a, r].sort((x, y) => ratioPrimary(x) - ratioPrimary(y));
+  if (S.job.ratiosAvailable.length === 1) S.job.ratioInstalled = S.job.ratiosAvailable[0];
+  if (S.job.ratioInstalled && S.job.ratiosAvailable.length && !S.job.ratiosAvailable.includes(S.job.ratioInstalled)) S.job.ratioInstalled = '';
+  saveJobSoon(); renderRatioChips(); refreshDerived();
+}
+function addCustomRatio() {
+  const v = $('ratio-custom').value.trim().replace(/\s+/g, '');
+  if (!/^\d+(\.\d+)?\/\d+(\.\d+)?$/.test(v)) return toast('Enter a ratio like 350/5');
+  if (!S.job.ratiosAvailable.includes(v)) toggleRatio(v);
+  $('ratio-custom').value = '';
+}
+function refreshDerived() {
+  if (S.view !== 'job') return;
+  const j = S.job;
+  const miss = missing(j);
+  $('miss-sub').textContent = miss.length ? `${miss.length} to complete: ${miss.slice(0, 3).join(', ')}${miss.length > 3 ? '…' : ''}` : 'All fields complete ✓';
+  $('prog').style.width = Math.round((REQUIRED.length - miss.length) / REQUIRED.length * 100) + '%';
+  $('bm-calc').classList.toggle('on', j.burdenMode !== 'lt05');
+  $('bm-lt05').classList.toggle('on', j.burdenMode === 'lt05');
+  $('burden-calc').style.display = j.burdenMode === 'lt05' ? 'none' : 'block';
+  let out;
+  if (j.burdenMode === 'lt05') out = `Cable burden: <b>&lt; 0.5 VA</b>`;
+  else {
+    const v = burdenVA(j);
+    if (isNaN(v)) out = `<span class="hint" style="margin:0">Enter the one-way cable length to calculate.</span>`;
+    else {
+      const va = parseFloat(j.va);
+      const cls = !isNaN(va) && v > va ? 'bad' : 'ok';
+      out = `Cable burden: <b>${v.toFixed(2)} VA</b> <span class="${cls}">${!isNaN(va) ? (v > va ? '⚠ exceeds CT ' + va + ' VA' : '✓ within CT ' + va + ' VA') : ''}</span>
+        <div class="hint">${j.secondaryA}² A × 2 × ${j.cableLength} m × ${S.settings.resistivity} Ω·mm²/m ÷ ${j.cableCSA} mm²</div>`;
+    }
+  }
+  $('burden-out').innerHTML = out;
+  ['L1', 'L2', 'L3'].forEach(p => {
+    const e = ratioErr(j, p), el = $('err-' + p);
+    if (e === null) { el.textContent = ''; return; }
+    el.innerHTML = `<span class="${Math.abs(e) <= 0.5 ? 'ok' : Math.abs(e) <= 1 ? 'warn' : 'bad'}">${e >= 0 ? '+' : ''}${e.toFixed(2)}%</span>`;
+  });
+}
+async function deleteJob() {
+  if (!confirm('Delete this job? This cannot be undone.')) return;
+  await idb.del('jobs', S.job.id); toast('Job deleted'); go('jobs');
+}
+async function dupJob() {
+  const c = { ...JSON.parse(JSON.stringify(S.job)), id: uid(), createdAt: new Date().toISOString(), date: todayISO(), signature: '', measuredL1: '', measuredL2: '', measuredL3: '', generated: [] };
+  await idb.put('jobs', c); S.job = c; toast('Copied – same site & CT details, new date'); render();
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  SIGNATURE PAD
+// ════════════════════════════════════════════════════════════════════
+const sigPads = {};
+function mountSig(name, dataUrl, onChange) {
+  const cv = $('sig-' + name), ctx = cv.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = cv.getBoundingClientRect();
+  cv.width = rect.width * dpr; cv.height = rect.height * dpr;
+  ctx.scale(dpr, dpr); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0a1a40'; ctx.lineWidth = 2.4;
+  if (dataUrl) { const im = new Image(); im.onload = () => ctx.drawImage(im, 0, 0, rect.width, rect.height); im.src = dataUrl; }
+  let drawing = false, last = null;
+  const pt = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.onpointerdown = e => { drawing = true; last = pt(e); cv.setPointerCapture(e.pointerId); ctx.beginPath(); ctx.arc(last[0], last[1], 1.1, 0, 7); ctx.fillStyle = ctx.strokeStyle; ctx.fill(); };
+  cv.onpointermove = e => { if (!drawing) return; const p = pt(e); ctx.beginPath(); ctx.moveTo(...last); ctx.lineTo(...p); ctx.stroke(); last = p; };
+  cv.onpointerup = cv.onpointercancel = () => { if (!drawing) return; drawing = false; onChange(cv.toDataURL('image/png')); };
+  sigPads[name] = { clear() { ctx.clearRect(0, 0, cv.width, cv.height); onChange(''); } };
+}
+function clearSig(name) { sigPads[name]?.clear(); }
+
+// ════════════════════════════════════════════════════════════════════
+//  PDF HELPERS
+// ════════════════════════════════════════════════════════════════════
+function wrap(font, text, size, maxW) {
+  const lines = [];
+  pdfSafe(text).split('\n').forEach(para => {
+    let line = '';
+    para.split(/\s+/).forEach(w => {
+      const t = line ? line + ' ' + w : w;
+      if (font.widthOfTextAtSize(t, size) <= maxW) line = t;
+      else { if (line) lines.push(line); line = w; }
+    });
+    lines.push(line);
+  });
+  return lines;
+}
+function dataUrlBytes(d) { const b = atob(d.split(',')[1]); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+function fileSafe(s) { return pdfSafe(s).replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_').slice(0, 40) || 'site'; }
+
+async function drawHeader(doc, page, fonts, title, subtitle) {
+  const { rgb } = PDFLib; const { width, height } = page.getSize();
+  page.drawRectangle({ x: 0, y: height - 70, width, height: 70, color: rgb(0.04, 0.09, 0.2) });
+  page.drawText(pdfSafe(title), { x: 40, y: height - 38, size: 17, font: fonts.b, color: rgb(1, 1, 1) });
+  if (subtitle) page.drawText(pdfSafe(subtitle), { x: 40, y: height - 56, size: 10, font: fonts.r, color: rgb(0.7, 0.85, 1) });
+  return height - 95;
+}
+function drawRows(page, fonts, rows, y, x = 40, w = 515) {
+  const { rgb } = PDFLib; const lw = 190, size = 10.5, lh = 14;
+  rows.forEach(([label, value], i) => {
+    const lines = wrap(fonts.r, value || '—', size, w - lw - 16);
+    const h = Math.max(1, lines.length) * lh + 10;
+    if (i % 2 === 0) page.drawRectangle({ x, y: y - h, width: w, height: h, color: rgb(0.95, 0.96, 0.98) });
+    page.drawText(pdfSafe(label), { x: x + 8, y: y - 16, size: 9.5, font: fonts.b, color: rgb(0.25, 0.3, 0.4) });
+    lines.forEach((ln, k) => page.drawText(ln, { x: x + lw, y: y - 16 - k * lh, size, font: fonts.r, color: rgb(0.05, 0.05, 0.1) }));
+    y -= h;
+  });
+  page.drawRectangle({ x, y, width: w, height: 0.6, color: rgb(0.8, 0.82, 0.88) });
+  return y;
+}
+async function drawSignature(doc, page, fonts, sig, name, dateStr, y) {
+  const { rgb } = PDFLib;
+  page.drawText('Signature', { x: 40, y: y - 18, size: 9.5, font: fonts.b, color: rgb(0.25, 0.3, 0.4) });
+  page.drawRectangle({ x: 40, y: y - 108, width: 260, height: 82, borderColor: rgb(0.7, 0.72, 0.8), borderWidth: 0.8 });
+  if (sig) {
+    const img = await doc.embedPng(dataUrlBytes(sig));
+    const s = img.scaleToFit(250, 76);
+    page.drawImage(img, { x: 45 + (250 - s.width) / 2, y: y - 105 + (76 - s.height) / 2, width: s.width, height: s.height });
+  }
+  page.drawText('Name: ' + pdfSafe(name || ''), { x: 320, y: y - 50, size: 10.5, font: fonts.r });
+  page.drawText('Date: ' + pdfSafe(dateStr || ''), { x: 320, y: y - 70, size: 10.5, font: fonts.r });
+  return y - 120;
+}
+function footer(page, fonts, text) {
+  const { rgb } = PDFLib;
+  page.drawText(pdfSafe(text), { x: 40, y: 24, size: 8, font: fonts.r, color: rgb(0.5, 0.5, 0.55) });
+}
+async function stdFonts(doc) { return { r: await doc.embedFont(PDFLib.StandardFonts.Helvetica), b: await doc.embedFont(PDFLib.StandardFonts.HelveticaBold) }; }
+
+// locate the page a widget sits on
+function widgetPage(doc, widget) {
+  const pages = doc.getPages();
+  const pRef = widget.P && widget.P();
+  if (pRef) { const p = pages.find(pg => pg.ref === pRef); if (p) return p; }
+  for (const pg of pages) {
+    const annots = pg.node.Annots(); if (!annots) continue;
+    for (let i = 0; i < annots.size(); i++) if (doc.context.lookup(annots.get(i)) === widget.dict) return pg;
+  }
+  return pages[0];
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  IDNO FORM GENERATION
+// ════════════════════════════════════════════════════════════════════
+async function buildBuiltInRecord(j) {
+  const doc = await PDFLib.PDFDocument.create();
+  const fonts = await stdFonts(doc);
+  const page = doc.addPage([595.28, 841.89]);
+  let y = await drawHeader(doc, page, fonts, 'CT Metering Installation Record', [S.settings.company, j.ref ? 'Ref: ' + j.ref : ''].filter(Boolean).join('   |   '));
+  const errs = ['L1', 'L2', 'L3'].map(p => { const e = ratioErr(j, p); return e === null ? null : `${p} ${e >= 0 ? '+' : ''}${e.toFixed(2)}%`; }).filter(Boolean).join(', ');
+  const burden = j.burdenMode === 'lt05' ? '< 0.5 VA' : (burdenText(j) ? `${burdenText(j)}  (${j.cableLength} m of ${j.cableCSA} mm2, ${j.secondaryA} A secondary)` : '');
+  y = drawRows(page, fonts, [
+    ['Site address', fullAddress(j)],
+    ['Switchgear serial number', j.switchgearSerial],
+    ['Code of Practice', j.cop],
+    ['CT manufacturer', j.ctManufacturer],
+    ['CT VA rating', j.va ? j.va + ' VA' : ''],
+    ['CT accuracy class', j.ctClass],
+    ['CT ratio(s) available', (j.ratiosAvailable || []).join(', ')],
+    ['CT ratio installed', j.ratioInstalled],
+    ['Fuse rating - LV panel', j.fuseLV],
+    ['Fuse rating - at metering', j.fuseMetering],
+    ['Actual measured CT ratio', measuredText(j) + (errs ? `\nError vs installed: ${errs}` : '')],
+    ['Calculated cable burden', burden],
+    ['Date', fmtDate(j.date)],
+    ['Engineer', j.engineer],
+    ...(j.notes ? [['Notes', j.notes]] : []),
+  ], y);
+  await drawSignature(doc, page, fonts, j.signature, j.engineer, fmtDate(j.date), y - 14);
+  footer(page, fonts, `Generated ${new Date().toLocaleString('en-GB')}`);
+  return doc.save();
+}
+
+async function fillTemplate(bytes, mapping, getVal, sigFor) {
+  const { PDFDocument, PDFTextField, PDFCheckBox, PDFDropdown, PDFRadioGroup, PDFOptionList, PDFButton } = PDFLib;
+  const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  const form = doc.getForm();
+  const fonts = await stdFonts(doc);
+  for (const field of form.getFields()) {
+    const key = mapping[field.getName()]; if (!key) continue;
+    const v = getVal(key);
+    try {
+      if (key === 'signature') {
+        const sig = sigFor(); if (!sig) continue;
+        const img = await doc.embedPng(dataUrlBytes(sig));
+        if (field instanceof PDFButton) { field.setImage(img); continue; }
+        for (const w of field.acroField.getWidgets()) {
+          const r = w.getRectangle(), pg = widgetPage(doc, w), s = img.scaleToFit(r.width - 4, r.height - 4);
+          pg.drawImage(img, { x: r.x + (r.width - s.width) / 2, y: r.y + (r.height - s.height) / 2, width: s.width, height: s.height });
+        }
+        // detach the box itself so its white background can't hide the signature
+        for (const w of field.acroField.getWidgets()) { const ref = doc.context.getObjectRef(w.dict); if (ref) doc.getPages().forEach(pg => pg.node.removeAnnot(ref)); }
+        form.acroForm.removeField(field.acroField);
+      } else if (field instanceof PDFCheckBox) {
+        (v === true || (typeof v === 'string' && v)) ? field.check() : field.uncheck();
+      } else if (field instanceof PDFTextField) {
+        const s = pdfSafe(typeof v === 'boolean' ? (v ? 'Yes' : '') : v);
+        const ml = field.isMultiline(), val = ml ? s : s.replace(/\n/g, ', ');
+        field.setText(val);
+        if (!ml && val) {   // shrink text to fit single-line boxes (long addresses)
+          const r = field.acroField.getWidgets()[0]?.getRectangle();
+          if (r) { let size = Math.min(11, r.height * 0.65); while (size > 6 && fonts.r.widthOfTextAtSize(val, size) > r.width - 6) size -= 0.5; field.setFontSize(size); }
+        }
+      } else if (field instanceof PDFDropdown || field instanceof PDFOptionList) {
+        const opts = field.getOptions(); const hit = opts.find(o => o.toLowerCase() === String(v).toLowerCase());
+        if (hit) field.select(hit); else if (field instanceof PDFDropdown && field.isEditable()) field.select(pdfSafe(v));
+      } else if (field instanceof PDFRadioGroup) {
+        const hit = field.getOptions().find(o => o.toLowerCase() === String(v).toLowerCase()); if (hit) field.select(hit);
+      }
+    } catch (e) { console.warn('Field', field.getName(), e); }
+  }
+  try { form.updateFieldAppearances(fonts.r); } catch (e) { console.warn(e); }
+  if (S.settings.flattenForms) { try { form.flatten(); } catch (e) { console.warn(e); } }
+  return doc.save();
+}
+
+async function makeForm() {
+  const j = S.job; await idb.put('jobs', j);
+  const miss = missing(j);
+  if (miss.length && !confirm(`Still to complete:\n• ${miss.join('\n• ')}\n\nCreate the form anyway?`)) return;
+  busy(true, 'Creating form…');
+  try {
+    let bytes, tplName = 'CT_Record';
+    const tpl = j.formId && S.files.find(f => f.id === j.formId);
+    if (tpl) { bytes = await fillTemplate(tpl.bytes, tpl.mapping || {}, k => valueFor(j, k), () => j.signature); tplName = fileSafe(tpl.name); }
+    else bytes = await buildBuiltInRecord(j);
+    const filename = `${tplName}_${fileSafe(j.siteAddress.split('\n')[0] || j.postcode)}_${j.date}.pdf`;
+    const docRec = { id: uid(), type: 'IDNO form', title: fullAddress(j) || 'CT record', filename, bytes, createdAt: new Date().toISOString(), jobId: j.id };
+    await idb.put('docs', docRec);
+    j.generated = [...(j.generated || []), docRec.id]; await idb.put('jobs', j);
+    busy(false);
+    showResult(docRec, `IDNO form – ${fullAddress(j)}`, `Please find attached the CT metering record for ${fullAddress(j)}, completed ${fmtDate(j.date)}.`);
+  } catch (e) { busy(false); console.error(e); alert('Could not create the form: ' + e.message); }
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  SAVE / SHARE / EMAIL
+// ════════════════════════════════════════════════════════════════════
+function pdfBlob(bytes) { return new Blob([bytes], { type: 'application/pdf' }); }
+function downloadDoc(d) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(pdfBlob(d.bytes)); a.download = d.filename;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function openDoc(d) { const u = URL.createObjectURL(pdfBlob(d.bytes)); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+async function emailDoc(d, subject, body) {
+  const file = new File([d.bytes], d.filename, { type: 'application/pdf' });
+  const to = S.settings.emailTo || '';
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: subject, text: body + (to ? `\n\nSend to: ${to}` : '') }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  downloadDoc(d);
+  toast('PDF downloaded – attach it to the email that opens', 4500);
+  setTimeout(() => { location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`; }, 600);
+}
+function showResult(d, subject, body) {
+  S._result = { d, subject, body };
+  const div = document.createElement('div'); div.className = 'overlay'; div.style.padding = '20px';
+  div.innerHTML = `<div class="card" style="width:100%;max-width:460px;margin:0"><div class="card-h">Document ready</div><div class="card-b">
+    <div style="font-weight:600;margin-bottom:4px">${esc(d.filename)}</div>
+    <div class="hint" style="margin-bottom:14px">A copy is kept in the app under <b>Saved</b>.</div>
+    <button class="btn btn-ghost btn-block" style="margin-bottom:10px" onclick="openDoc(S._result.d)">👁 View</button>
+    <button class="btn btn-ghost btn-block" style="margin-bottom:10px" onclick="downloadDoc(S._result.d);toast('Saved to Downloads')">💾 Save copy to phone</button>
+    <button class="btn btn-primary btn-block" style="margin-bottom:10px" onclick="emailDoc(S._result.d,S._result.subject,S._result.body)">✉️ Email / share</button>
+    <button class="btn btn-ghost btn-block" onclick="this.closest('.overlay').remove()">Done</button>
+    ${S.settings.emailTo ? `<div class="hint">Default recipient: ${esc(S.settings.emailTo)}</div>` : ''}
+  </div></div>`;
+  document.body.appendChild(div);
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  RAMS
+// ════════════════════════════════════════════════════════════════════
+async function loadRamsDraft() {
+  const d = await idb.get('kv', 'ramsDraft');
+  S.rams = d || { id: 'ramsDraft', siteAddress: '', postcode: '', client: '', ref: '', date: todayISO(), selected: [], signerName: S.settings.engineer, signature: '' };
+}
+function saveRamsSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(() => idb.put('kv', S.rams), 400); }
+function setR(k, v) { S.rams[k] = v; saveRamsSoon(); }
+
+async function viewRams() {
+  if (!S.rams) await loadRamsDraft();
+  const r = S.rams, lib = S.files.filter(f => f.kind === 'rams');
+  const recentJobs = S.jobs.length ? S.jobs : (await idb.all('jobs'));
+  $('app').innerHTML = `
+    <header class="top"><div class="grow"><h1>Site RAMS</h1><div class="sub">Pick RAMS · sign · save · email</div></div>
+      <button class="btn btn-ghost btn-sm" onclick="resetRams()">Clear</button></header>
+
+    <div class="card"><div class="card-h">Site</div><div class="card-b">
+      ${recentJobs.length ? `<div class="f"><label>Copy site from a job</label><select onchange="ramsFromJob(this.value)"><option value="">—</option>
+        ${recentJobs.filter(j => j.siteAddress).slice(0, 30).map(j => `<option value="${j.id}">${esc(fullAddress(j).slice(0, 60))}</option>`).join('')}</select></div>` : ''}
+      <div class="f"><label>Site address <span class="req">*</span></label><textarea id="r-addr" rows="3" oninput="setR('siteAddress',this.value)">${esc(r.siteAddress)}</textarea></div>
+      <div class="g2">
+        <div class="f"><label>Postcode</label><input id="r-pc" value="${esc(r.postcode)}" oninput="setR('postcode',this.value)"></div>
+        <div class="f"><label>Date of works</label><input type="date" value="${esc(r.date)}" oninput="setR('date',this.value)"></div>
+        <div class="f"><label>Client</label><input value="${esc(r.client)}" oninput="setR('client',this.value)" placeholder="Optional"></div>
+        <div class="f"><label>Job ref</label><input value="${esc(r.ref)}" oninput="setR('ref',this.value)" placeholder="Optional"></div>
+      </div>
+    </div></div>
+
+    <div class="card"><div class="card-h">RAMS to include <span>${lib.length ? `<button class="btn btn-ghost btn-sm" style="min-height:28px" onclick="ramsAll()">All / none</button>` : ''}</span></div><div class="card-b">
+      ${lib.length ? lib.map(f => `<label class="tick"><input type="checkbox" ${r.selected.includes(f.id) ? 'checked' : ''} onchange="ramsTick('${f.id}',this.checked)">
+        <div><div class="t-name">${esc(f.name)}</div><div class="t-meta">${f.pages || '?'} page${f.pages === 1 ? '' : 's'}</div></div></label>`).join('')
+      : `<div class="empty" style="padding:16px">No RAMS uploaded yet.<br><button class="btn btn-primary" style="margin-top:10px" onclick="go('settings')">Add RAMS PDFs in Settings</button></div>`}
+    </div></div>
+
+    <div class="card"><div class="card-h">Sign off</div><div class="card-b">
+      <div class="f"><label>Name</label><input value="${esc(r.signerName)}" oninput="setR('signerName',this.value)"></div>
+      <div class="f"><label>Digital signature <span class="req">*</span></label>
+        <div class="sig-wrap"><div class="sig-x">✕</div><div class="sig-line"></div><canvas id="sig-rams"></canvas></div>
+        <div class="row" style="margin-top:8px"><button class="btn btn-ghost btn-sm" style="flex:none" onclick="clearSig('rams')">Clear signature</button></div></div>
+    </div></div>
+
+    <div class="sticky-actions"><button class="btn btn-green" onclick="makeRams()">Create RAMS PDF</button></div>`;
+  mountSig('rams', r.signature, d => { S.rams.signature = d; saveRamsSoon(); });
+}
+function ramsTick(id, on) { S.rams.selected = on ? [...new Set([...S.rams.selected, id])] : S.rams.selected.filter(x => x !== id); saveRamsSoon(); }
+function ramsAll() {
+  const ids = S.files.filter(f => f.kind === 'rams').map(f => f.id);
+  S.rams.selected = S.rams.selected.length === ids.length ? [] : ids; saveRamsSoon(); viewRams();
+}
+async function ramsFromJob(id) {
+  const j = await idb.get('jobs', id); if (!j) return;
+  S.rams.siteAddress = j.siteAddress; S.rams.postcode = j.postcode; if (j.ref) S.rams.ref = j.ref;
+  saveRamsSoon(); viewRams();
+}
+async function resetRams() {
+  if (!confirm('Clear this RAMS form?')) return;
+  await idb.del('kv', 'ramsDraft'); S.rams = null; viewRams();
+}
+
+async function makeRams() {
+  const r = S.rams; await idb.put('kv', r);
+  const lib = S.files.filter(f => f.kind === 'rams' && r.selected.includes(f.id));
+  if (!r.siteAddress.trim()) return toast('Enter the site address');
+  if (!lib.length) return toast('Tick at least one RAMS');
+  if (!r.signature && !confirm('No signature yet. Create anyway?')) return;
+  busy(true, 'Building RAMS…');
+  try {
+    const { PDFDocument, rgb } = PDFLib;
+    const out = await PDFDocument.create();
+    const fonts = await stdFonts(out);
+    const addr = fullAddress(r);
+    // Cover / sign-off page
+    const cover = out.addPage([595.28, 841.89]);
+    let y = await drawHeader(out, cover, fonts, S.settings.ramsTitle || 'Site Specific RAMS', S.settings.company);
+    y = drawRows(cover, fonts, [
+      ['Site address', addr], ['Date of works', fmtDate(r.date)],
+      ...(r.client ? [['Client', r.client]] : []), ...(r.ref ? [['Job ref', r.ref]] : []),
+      ['Prepared by', r.signerName],
+    ], y);
+    y -= 26;
+    cover.drawText('Documents included', { x: 40, y, size: 12, font: fonts.b, color: rgb(0.04, 0.09, 0.2) }); y -= 18;
+    lib.forEach((f, i) => { wrap(fonts.r, `${i + 1}.  ${f.name}`, 10.5, 500).forEach(ln => { cover.drawText(ln, { x: 48, y, size: 10.5, font: fonts.r }); y -= 15; }); });
+    y -= 14;
+    cover.drawText('Declaration', { x: 40, y, size: 12, font: fonts.b, color: rgb(0.04, 0.09, 0.2) }); y -= 16;
+    wrap(fonts.r, S.settings.ramsDeclaration, 10, 515).forEach(ln => { cover.drawText(ln, { x: 40, y, size: 10, font: fonts.r }); y -= 14; });
+    await drawSignature(out, cover, fonts, r.signature, r.signerName, fmtDate(r.date), y - 6);
+    footer(cover, fonts, `Generated ${new Date().toLocaleString('en-GB')}`);
+
+    // Append each selected RAMS, with site address auto-filled / stamped
+    const stampTxt = pdfSafe(`Site: ${addr}   |   Date: ${fmtDate(r.date)}${r.ref ? '   |   Ref: ' + r.ref : ''}`);
+    for (const f of lib) {
+      let bytes = f.bytes;
+      if (f.fields?.length) {   // fillable RAMS – put the address/date into their own fields
+        const auto = {};
+        f.fields.forEach(fl => { const g = guessKey(fl.name, fl.type, true); if (g) auto[fl.name] = g; });
+        bytes = await fillTemplate(bytes, { ...auto, ...(f.mapping || {}) }, k => valueFor({ ...r, engineer: r.signerName }, k), () => r.signature);
+        const tmp = await PDFDocument.load(bytes); try { tmp.getForm().flatten(); } catch { } bytes = await tmp.save();
+      }
+      const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
+      const pages = await out.copyPages(src, src.getPageIndices());
+      pages.forEach(p => {
+        out.addPage(p);
+        if (S.settings.stampPos === 'none') return;
+        const { width, height } = p.getSize(); const rot = (p.getRotation().angle || 0) % 360;
+        let size = 8; while (fonts.r.widthOfTextAtSize(stampTxt, size) > (rot % 180 ? height : width) - 40 && size > 5) size -= 0.5;
+        const tw = fonts.r.widthOfTextAtSize(stampTxt, size), top = S.settings.stampPos === 'top';
+        if (rot === 0) {
+          const yy = top ? height - 13 : 6;
+          p.drawRectangle({ x: 14, y: yy - 3, width: tw + 12, height: size + 6, color: rgb(1, 1, 1), opacity: 0.85 });
+          p.drawText(stampTxt, { x: 20, y: yy, size, font: fonts.r, color: rgb(0.1, 0.1, 0.25) });
+        } else {   // rotated scans – put it on the visual top/bottom edge
+          const { degrees } = PDFLib;
+          const map = { 90: top ? [width - 13, 20] : [6, 20], 180: top ? [width - 20, 13] : [width - 20, height - 6], 270: top ? [13, height - 20] : [width - 6, height - 20] };
+          const [xx, yy] = map[rot] || [20, 6];
+          p.drawText(stampTxt, { x: xx, y: yy, size, font: fonts.r, color: rgb(0.1, 0.1, 0.25), rotate: degrees(rot) });
+        }
+      });
+    }
+    const bytes = await out.save();
+    const filename = `RAMS_${fileSafe(r.siteAddress.split('\n')[0] || r.postcode)}_${r.date}.pdf`;
+    const d = { id: uid(), type: 'RAMS', title: addr, filename, bytes, createdAt: new Date().toISOString() };
+    await idb.put('docs', d);
+    busy(false);
+    showResult(d, `Site specific RAMS – ${addr}`, `Please find attached the site specific RAMS for ${addr}, works on ${fmtDate(r.date)}.`);
+  } catch (e) { busy(false); console.error(e); alert('Could not build RAMS: ' + e.message); }
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  SAVED DOCUMENTS
+// ════════════════════════════════════════════════════════════════════
+async function viewDocs() {
+  S.docs = (await idb.all('docs')).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  $('app').innerHTML = `
+    <header class="top"><div class="grow"><h1>Saved</h1><div class="sub">IDNO forms & RAMS created on this phone</div></div></header>
+    ${S.docs.length ? S.docs.map(d => `<div class="list-item">
+      <div class="li-title">${esc(d.title)}</div>
+      <div class="li-meta"><span class="badge ${d.type === 'RAMS' ? 'b-amber' : 'b-blue'}">${esc(d.type)}</span><span>${new Date(d.createdAt).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}</span></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn btn-ghost btn-sm" onclick="docAct('${d.id}','open')">View</button>
+        <button class="btn btn-ghost btn-sm" onclick="docAct('${d.id}','dl')">Save</button>
+        <button class="btn btn-primary btn-sm" onclick="docAct('${d.id}','mail')">Email</button>
+        <button class="btn btn-danger btn-sm" style="flex:none" onclick="docAct('${d.id}','del')">✕</button>
+      </div></div>`).join('') : `<div class="empty">Nothing saved yet.</div>`}`;
+}
+async function docAct(id, act) {
+  const d = S.docs.find(x => x.id === id); if (!d) return;
+  if (act === 'open') openDoc(d);
+  if (act === 'dl') { downloadDoc(d); toast('Saved to Downloads'); }
+  if (act === 'mail') emailDoc(d, `${d.type} – ${d.title}`, `Please find attached: ${d.filename}`);
+  if (act === 'del' && confirm('Delete this saved document?')) { await idb.del('docs', id); viewDocs(); }
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  SETTINGS
+// ════════════════════════════════════════════════════════════════════
+function viewSettings() {
+  const s = S.settings, rams = S.files.filter(f => f.kind === 'rams'), forms = S.files.filter(f => f.kind === 'form');
+  const sf = (k, label, o = {}) => `<div class="f"><label>${label}</label><input id="s-${k}" ${o.type ? `type="${o.type}"` : ''} ${o.mode ? `inputmode="${o.mode}"` : ''} value="${esc(s[k])}" placeholder="${esc(o.ph || '')}"></div>`;
+  $('app').innerHTML = `
+    <header class="top"><div class="grow"><h1>Settings</h1><div class="sub">Saved on this phone</div></div>
+      <button class="btn btn-primary btn-sm" onclick="saveSettings()">Save</button></header>
+
+    <div class="card"><div class="card-h">You</div><div class="card-b">
+      ${sf('engineer', 'Engineer name (pre-fills jobs & RAMS)')}
+      ${sf('company', 'Company name (shown on PDFs)')}
+      ${sf('emailTo', 'Default email recipient', { type: 'email', ph: 'office@company.co.uk' })}
+    </div></div>
+
+    <div class="card"><div class="card-h">RAMS library (${rams.length})</div><div class="card-b">
+      ${rams.map(f => `<div class="tick" style="cursor:default"><div class="grow"><div class="t-name">${esc(f.name)}</div><div class="t-meta">${f.pages} page(s)${f.fields?.length ? ' · fillable' : ''}</div></div>
+        <button class="btn btn-ghost btn-sm" onclick="renameFile('${f.id}')">Rename</button><button class="btn btn-danger btn-sm" onclick="delFile('${f.id}')">✕</button></div>`).join('')}
+      <label class="btn btn-primary btn-block" style="margin-top:10px">＋ Add RAMS PDFs<input type="file" accept="application/pdf,.pdf,.doc,.docx" multiple hidden onchange="addFiles(this,'rams')"></label>
+      <div class="hint">Word documents: open in Word and <b>Save As → PDF</b> first, then add the PDF. The site address and date are added to the top of every page, and filled into any “site/address/date” boxes if the PDF is fillable.</div>
+      <div class="f" style="margin-top:12px"><label>Site address stamp on RAMS pages</label>
+        <select id="s-stampPos">${[['top', 'Top of page'], ['bottom', 'Bottom of page'], ['none', 'Don’t stamp (cover page only)']].map(([v, l]) => `<option value="${v}" ${s.stampPos === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div class="f"><label>RAMS cover title</label><input id="s-ramsTitle" value="${esc(s.ramsTitle)}"></div>
+      <div class="f"><label>RAMS declaration (above signature)</label><textarea id="s-ramsDeclaration" rows="4">${esc(s.ramsDeclaration)}</textarea></div>
+    </div></div>
+
+    <div class="card"><div class="card-h">IDNO forms (${forms.length})</div><div class="card-b">
+      ${forms.map(f => `<div class="tick" style="cursor:default"><div class="grow"><div class="t-name">${esc(f.name)}</div><div class="t-meta">${f.fields.length} fields · ${Object.values(f.mapping || {}).filter(Boolean).length} mapped</div></div>
+        <button class="btn btn-ghost btn-sm" onclick="editMapping('${f.id}')">Map fields</button><button class="btn btn-danger btn-sm" onclick="delFile('${f.id}')">✕</button></div>`).join('')}
+      <label class="btn btn-primary btn-block" style="margin-top:10px">＋ Add IDNO fillable PDF form<input type="file" accept="application/pdf,.pdf" hidden onchange="addFiles(this,'form')"></label>
+      <div class="hint">Add the IDNO’s own fillable PDF once, check which box each job field goes into, and every job can then fill it automatically. Without one, jobs produce the built-in CT record PDF.</div>
+      <label class="tick"><input type="checkbox" id="s-flattenForms" ${s.flattenForms ? 'checked' : ''}><div><div class="t-name">Lock filled forms</div><div class="t-meta">Flatten so values can’t be edited after sending</div></div></label>
+    </div></div>
+
+    <div class="card"><div class="card-h">Drop-down lists</div><div class="card-b">
+      <div class="hint" style="margin:0 0 12px">One option per line.</div>
+      ${Object.keys(DEFAULT_LISTS).map(k => `<div class="f"><label>${LIST_LABELS[k]}</label><textarea id="list-${k}" rows="4">${esc(L(k).join('\n'))}</textarea></div>`).join('')}
+      <button class="btn btn-ghost btn-sm" onclick="resetLists()">Reset lists to defaults</button>
+    </div></div>
+
+    <div class="card"><div class="card-h">Cable burden calc</div><div class="card-b">
+      <div class="g3">${sf('resistivity', 'Resistivity Ω·mm²/m', { mode: 'decimal' })}
+        <div class="f"><label>Default mm²</label><input id="s-defaultCSA" value="${esc(s.defaultCSA)}" inputmode="decimal"></div>
+        <div class="f"><label>Default sec. A</label><select id="s-defaultSecondary">${['5', '1'].map(c => `<option ${c === String(s.defaultSecondary) ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div>
+      <div class="hint">Burden (VA) = I² × 2 × length × resistivity ÷ CSA. Copper at 20 °C ≈ 0.0178; use 0.0225 for a conservative hot-cable figure.</div>
+    </div></div>
+
+    <div class="card"><div class="card-h">Backup</div><div class="card-b">
+      <div class="row"><button class="btn btn-ghost" onclick="exportBackup()">Export backup</button>
+        <label class="btn btn-ghost">Restore backup<input type="file" accept=".json,application/json" hidden onchange="importBackup(this)"></label></div>
+      <div class="hint">Includes jobs, settings, RAMS library and IDNO forms – use it to move everything to a new phone or copy your setup to colleagues.</div>
+    </div></div>
+    <div class="sticky-actions"><button class="btn btn-primary" onclick="saveSettings()">Save settings</button></div>`;
+}
+async function saveSettings() {
+  const s = S.settings;
+  ['engineer', 'company', 'emailTo', 'resistivity', 'defaultCSA', 'defaultSecondary', 'stampPos', 'ramsTitle', 'ramsDeclaration'].forEach(k => { const el = $('s-' + k); if (el) s[k] = el.value.trim(); });
+  s.resistivity = parseFloat(s.resistivity) || 0.0178;
+  s.flattenForms = $('s-flattenForms').checked;
+  Object.keys(DEFAULT_LISTS).forEach(k => { s.lists[k] = $('list-' + k).value.split('\n').map(x => x.trim()).filter(Boolean); });
+  await idb.put('kv', s); toast('Settings saved');
+}
+async function resetLists() { if (!confirm('Reset all drop-down lists to defaults?')) return; S.settings.lists = JSON.parse(JSON.stringify(DEFAULT_LISTS)); await idb.put('kv', S.settings); viewSettings(); }
+
+async function addFiles(input, kind) {
+  const files = [...input.files]; input.value = '';
+  busy(true, 'Reading files…');
+  let added = 0;
+  for (const file of files) {
+    if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') { busy(false); alert(`“${file.name}” is a Word file.\n\nOpen it in Word, choose Save As → PDF, then add the PDF here.`); busy(true); continue; }
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const doc = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true });
+      const fields = doc.getForm().getFields().map(f => ({ name: f.getName(), type: fieldType(f), options: f.getOptions ? safeOpts(f) : [] }));
+      const rec = { id: uid(), kind, name: file.name.replace(/\.pdf$/i, '').replace(/[_]+/g, ' '), bytes, pages: doc.getPageCount(), fields, mapping: {} };
+      if (kind === 'form') fields.forEach(f => { const g = guessKey(f.name, f.type); if (g) rec.mapping[f.name] = g; });
+      await idb.put('files', rec); S.files.push(rec); added++;
+      if (kind === 'form') { busy(false); if (!fields.length) alert(`“${rec.name}” has no fillable boxes, so it can’t be filled automatically. Jobs will use the built-in CT record instead – or ask the IDNO for the fillable version.`); else { S.editForm = rec.id; go('form'); } return; }
+    } catch (e) { console.error(e); alert(`Couldn’t read “${file.name}”: ${e.message}`); }
+  }
+  busy(false); toast(`${added} RAMS added`); viewSettings();
+}
+function safeOpts(f) { try { return f.getOptions(); } catch { return []; } }
+function fieldType(f) {
+  const P = PDFLib;
+  return f instanceof P.PDFTextField ? 'text' : f instanceof P.PDFCheckBox ? 'checkbox' : f instanceof P.PDFDropdown ? 'dropdown'
+    : f instanceof P.PDFRadioGroup ? 'radio' : f instanceof P.PDFOptionList ? 'list' : f instanceof P.PDFButton ? 'button'
+    : f instanceof P.PDFSignature ? 'signature' : 'other';
+}
+// Best-guess which job value a PDF field wants, from its name
+function guessKey(name, type, ramsOnly = false) {
+  const n = name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+  const has = (...w) => w.some(x => new RegExp('\\b' + x).test(n));
+  if (type === 'signature' || type === 'button' || (has('sign') && !has('name', 'date', 'print'))) return 'signature';
+  if (has('post ?code', 'postcode')) return 'postcode';
+  if (has('address', 'site', 'location', 'premises')) return 'siteAddress';
+  if (has('date')) return 'date';
+  if (has('name', 'engineer', 'operative', 'installer', 'print')) return 'engineer';
+  if (has('company', 'contractor')) return 'company';
+  if (has('ref', 'job no', 'job number')) return 'ref';
+  if (ramsOnly) return '';
+  const flat = name.toLowerCase().replace(/[^a-z0-9]+/g, '');
+  if (type === 'checkbox') {
+    const cop = flat.match(/(?:cop|codeofpractice)([235])/); if (cop) return 'cop=CoP' + cop[1];
+    if (has('0 5', 'less')) return 'burdenLt05';
+    return '';
+  }
+  if (has('switch', 'panel serial', 'board serial')) return 'switchgearSerial';
+  if (/cop|codeofpractice/.test(flat)) return 'cop';
+  if (has('manuf', 'make')) return 'ctManufacturer';
+  if (has('class', 'accuracy')) return 'ctClass';
+  if (has('fuse')) return has('meter', 'metering') ? 'fuseMetering' : 'fuseLV';
+  if (has('burden') && has('cable', 'calc', 'lead')) return 'cableBurden';
+  if (has('length')) return 'cableLength';
+  if (has('ratio')) {
+    if (has('measur', 'actual', 'test')) return has('l1', 'red', 'r ') ? 'measuredL1' : has('l2', 'yellow') ? 'measuredL2' : has('l3', 'blue') ? 'measuredL3' : 'measuredRatio';
+    if (has('avail', 'options', 'possible')) return 'ratiosAvailable';
+    return 'ratioInstalled';
+  }
+  if (has('va', 'burden', 'rating')) return 'va';
+  if (has('serial')) return 'switchgearSerial';
+  if (has('note', 'comment', 'remark')) return 'notes';
+  return '';
+}
+async function delFile(id) {
+  if (!confirm('Remove this document from the app?')) return;
+  await idb.del('files', id); S.files = S.files.filter(f => f.id !== id);
+  if (S.rams) S.rams.selected = S.rams.selected.filter(x => x !== id);
+  viewSettings();
+}
+async function renameFile(id) {
+  const f = S.files.find(x => x.id === id); const n = prompt('Name shown in the tick list:', f.name);
+  if (n && n.trim()) { f.name = n.trim(); await idb.put('files', f); viewSettings(); }
+}
+function editMapping(id) { S.editForm = id; go('form'); }
+
+function viewFormMap() {
+  const f = S.files.find(x => x.id === S.editForm);
+  if (!f) return go('settings');
+  const opts = (sel, type) => DATA_KEYS.filter(([k]) => type === 'checkbox' ? (k === '' || k.startsWith('cop=') || k === 'burdenLt05') : !k.startsWith('cop=') && k !== 'burdenLt05')
+    .map(([k, l]) => `<option value="${k}" ${k === (sel || '') ? 'selected' : ''}>${esc(l)}</option>`).join('');
+  $('app').innerHTML = `
+    <header class="top"><button class="back" onclick="go('settings')">‹</button><div class="grow"><h1>Map fields</h1><div class="sub">${esc(f.name)}</div></div>
+      <button class="btn btn-primary btn-sm" onclick="saveMapping()">Save</button></header>
+    <div class="card"><div class="card-b">
+      <div class="f"><label>Form name</label><input id="fm-name" value="${esc(f.name)}"></div>
+      <div class="hint" style="margin-bottom:8px">I’ve guessed what goes in each box from its name. Check them, then tap <b>Test fill</b> to see the result with sample data.</div>
+      ${f.fields.map((fl, i) => `<div class="map-row"><div class="fn">${esc(fl.name)}<small>${fl.type}</small></div><select id="fm-${i}">${opts(f.mapping[fl.name], fl.type)}</select></div>`).join('')}
+    </div></div>
+    <div class="sticky-actions"><button class="btn btn-ghost" onclick="testFill()">Test fill</button><button class="btn btn-primary" onclick="saveMapping()">Save</button></div>`;
+}
+function readMapping(f) { const m = {}; f.fields.forEach((fl, i) => { const v = $('fm-' + i).value; if (v) m[fl.name] = v; }); return m; }
+async function saveMapping() {
+  const f = S.files.find(x => x.id === S.editForm);
+  f.mapping = readMapping(f); f.name = $('fm-name').value.trim() || f.name;
+  await idb.put('files', f); toast('Field mapping saved'); go('settings');
+}
+async function testFill() {
+  const f = S.files.find(x => x.id === S.editForm);
+  const c = document.createElement('canvas'); c.width = 300; c.height = 80; const x = c.getContext('2d');
+  x.font = 'italic 36px cursive'; x.fillStyle = '#0a1a40'; x.fillText('J. Sample', 20, 52);
+  const sample = { siteAddress: 'Unit 4, Example Park\nSample Town', postcode: 'AB1 2CD', ref: 'JOB-001', switchgearSerial: 'SG123456', cop: 'CoP5', ctManufacturer: 'ABB', va: '5', ctClass: '0.5S',
+    ratiosAvailable: ['200/5', '300/5', '400/5'], ratioInstalled: '400/5', fuseLV: '400A', fuseMetering: '6A', measuredL1: '399.6/5', measuredL2: '400.2/5', measuredL3: '399.9/5',
+    burdenMode: 'calc', cableLength: '1.2', cableCSA: '2.5', secondaryA: '5', date: todayISO(), engineer: S.settings.engineer || 'J. Sample', notes: 'Test fill', signature: c.toDataURL() };
+  busy(true, 'Filling…');
+  try {
+    const bytes = await fillTemplate(f.bytes, readMapping(f), k => valueFor(sample, k), () => sample.signature);
+    busy(false); openDoc({ bytes, filename: 'test.pdf' });
+  } catch (e) { busy(false); alert('Test fill failed: ' + e.message); }
+}
+
+// ── Exports ──
+function exportCSV() {
+  const cols = [['Date', j => fmtDate(j.date)], ['Ref', j => j.ref], ['Site address', j => fullAddress(j)], ['Switchgear serial', j => j.switchgearSerial], ['CoP', j => j.cop],
+    ['CT manufacturer', j => j.ctManufacturer], ['VA', j => j.va], ['Class', j => j.ctClass], ['Ratios available', j => j.ratiosAvailable.join(' ')], ['Ratio installed', j => j.ratioInstalled],
+    ['Fuse LV panel', j => j.fuseLV], ['Fuse at metering', j => j.fuseMetering], ['Measured L1', j => j.measuredL1], ['Measured L2', j => j.measuredL2], ['Measured L3', j => j.measuredL3],
+    ['Cable burden', j => burdenText(j)], ['Engineer', j => j.engineer], ['Signed', j => j.signature ? 'Yes' : 'No'], ['Notes', j => j.notes]];
+  const q = v => `"${String(v ?? '').replace(/"/g, '""').replace(/\n/g, ', ')}"`;
+  const csv = [cols.map(c => q(c[0])).join(','), ...S.jobs.map(j => cols.map(c => q(c[1](j))).join(','))].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' })); a.download = `CTMS_jobs_${todayISO()}.csv`; a.click();
+}
+const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+async function exportBackup() {
+  busy(true, 'Preparing backup…');
+  const data = { app: 'ctms-field', v: 1, settings: S.settings, jobs: await idb.all('jobs'), files: S.files.map(f => ({ ...f, bytes: b64(new Uint8Array(f.bytes)) })) };
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })); a.download = `CTMS_backup_${todayISO()}.json`; a.click();
+  busy(false);
+}
+async function importBackup(input) {
+  const file = input.files[0]; input.value = ''; if (!file) return;
+  try {
+    const data = JSON.parse(await file.text()); if (data.app !== 'ctms-field') throw new Error('Not a CTMS backup file');
+    if (!confirm(`Restore ${data.jobs.length} jobs and ${data.files.length} documents? Existing items with the same ID are replaced; others are kept.`)) return;
+    busy(true, 'Restoring…');
+    for (const j of data.jobs) await idb.put('jobs', j);
+    for (const f of data.files) await idb.put('files', { ...f, bytes: unb64(f.bytes) });
+    S.settings = { ...DEFAULT_SETTINGS, ...data.settings, id: 'settings' }; await idb.put('kv', S.settings);
+    S.files = await idb.all('files'); busy(false); toast('Backup restored'); viewSettings();
+  } catch (e) { busy(false); alert('Restore failed: ' + e.message); }
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  BOOT
+// ════════════════════════════════════════════════════════════════════
+(async function boot() {
+  await idb.open();
+  const s = await idb.get('kv', 'settings');
+  S.settings = { ...DEFAULT_SETTINGS, ...(s || {}) };
+  S.settings.lists = { ...JSON.parse(JSON.stringify(DEFAULT_LISTS)), ...(s?.lists || {}) };
+  S.files = await idb.all('files');
+  if (navigator.storage?.persist) navigator.storage.persist();
+  render();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+})();
+window.addEventListener('pagehide', () => { if (S.job && S.view === 'job') idb.put('jobs', S.job); if (S.rams) idb.put('kv', S.rams); });
+</script>
+</body>
+</html>
